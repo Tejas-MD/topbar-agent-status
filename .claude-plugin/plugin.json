@@ -1,0 +1,7 @@
+{
+  "name": "topbar-agent-status",
+  "version": "0.1.0",
+  "description": "Shows what Claude is doing (thinking, a tool, idle) as a pill on the WinRust topbar",
+  "author": { "name": "Tejas-MD" },
+  "license": "MIT"
+}

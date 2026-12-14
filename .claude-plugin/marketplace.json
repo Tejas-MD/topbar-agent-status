@@ -1,0 +1,5 @@
+{
+  "name": "topbar-agent-status",
+  "owner": { "name": "Tejas-MD" },
+  "plugins": [{ "name": "topbar-agent-status", "source": "./" }]
+}
