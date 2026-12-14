@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { merge, parse, summary } from '../hooks/register'
+import { STALE_S, localTime, merge, parse, summary } from '../hooks/register'
 
 const NOW = 1_800_000_000
 
@@ -22,14 +22,26 @@ test('a session adds its line beside the others and the WinRust mod keeps readin
   expect(kv.get('s.aaaaaaaa')).toBe(`thinking|${NOW}`)
 })
 
-test('an ending session takes its line out; the last one hides the pill', () => {
+test('a clean end takes the line out; the last one hides the pill', () => {
   const both = merge(merge('', 's.aaaaaaaa', 'idle', NOW), 's.bbbbbbbb', 'Bash', NOW)
   const one = merge(both, 's.bbbbbbbb', undefined, NOW)
   expect(parse(one).get('status')).toBe('Claude · idle')
-  expect(parse(merge(one, 's.aaaaaaaa', undefined, NOW)).get('status')).toBe('')
+  const none = parse(merge(one, 's.aaaaaaaa', undefined, NOW))
+  expect(none.get('status')).toBe('')
+  expect(none.get('until')).toBe('')
 })
 
-test('a session silent for over 2 hours is dropped', () => {
-  const old = merge('', 's.aaaaaaaa', 'Bash', NOW - 3 * 60 * 60)
-  expect(parse(merge(old, 's.bbbbbbbb', 'idle', NOW)).get('status')).toBe('Claude · idle')
+test('a closed session that stopped renewing is dropped after 75 seconds', () => {
+  const closed = merge('', 's.aaaaaaaa', 'idle', NOW - STALE_S)
+  const renewedJustNow = merge(closed, 's.bbbbbbbb', 'Bash', NOW)
+  expect(parse(renewedJustNow).get('status')).toBe('Claude · Bash')
+  const stillFresh = merge('', 's.aaaaaaaa', 'idle', NOW - STALE_S + 30)
+  expect(parse(merge(stillFresh, 's.bbbbbbbb', 'Bash', NOW)).get('status')).toBe('Claude ×2 · Bash')
+})
+
+test('until is the newest renewal + 75 s, in the local time format WinRust compares against', () => {
+  const kv = parse(merge(merge('', 's.aaaaaaaa', 'idle', NOW - 20), 's.bbbbbbbb', 'Bash', NOW))
+  expect(kv.get('until')).toBe(localTime(NOW + STALE_S))
+  expect(localTime(NOW)).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/)
+  expect(localTime(NOW) < localTime(NOW + STALE_S)).toBe(true)
 })
